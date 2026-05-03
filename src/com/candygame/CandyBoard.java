@@ -35,6 +35,8 @@ public class CandyBoard {
             refillBoard();
         }
         
+        ensureValidMoves();
+        
         scoreSystem.reset();
         levelGoal.reset();
     }
@@ -115,72 +117,98 @@ public class CandyBoard {
         return matches;
     }
 
-    private List<Candy> findHorizontalMatch(int row) {
-        List<Candy> match = new ArrayList<>();
+    private List<List<Candy>> findAllHorizontalMatches(int row) {
+        List<List<Candy>> allMatches = new ArrayList<>();
+        List<Candy> currentMatch = new ArrayList<>();
         CandyColor currentColor = null;
-        int count = 0;
 
         for (int col = 0; col < COLS; col++) {
             Candy candy = board[row][col];
             if (candy == null) {
-                if (count >= 3) {
-                    return match;
+                if (currentMatch.size() >= 3) {
+                    allMatches.add(new ArrayList<>(currentMatch));
                 }
-                match.clear();
-                count = 0;
+                currentMatch.clear();
                 currentColor = null;
                 continue;
             }
 
             if (candy.getColor() == currentColor) {
-                count++;
-                match.add(candy);
+                currentMatch.add(candy);
             } else {
-                if (count >= 3) {
-                    return match;
+                if (currentMatch.size() >= 3) {
+                    allMatches.add(new ArrayList<>(currentMatch));
                 }
-                match.clear();
-                match.add(candy);
-                count = 1;
+                currentMatch.clear();
+                currentMatch.add(candy);
                 currentColor = candy.getColor();
             }
         }
 
-        return count >= 3 ? match : null;
+        if (currentMatch.size() >= 3) {
+            allMatches.add(currentMatch);
+        }
+
+        return allMatches;
     }
 
-    private List<Candy> findVerticalMatch(int col) {
-        List<Candy> match = new ArrayList<>();
+    private List<List<Candy>> findAllVerticalMatches(int col) {
+        List<List<Candy>> allMatches = new ArrayList<>();
+        List<Candy> currentMatch = new ArrayList<>();
         CandyColor currentColor = null;
-        int count = 0;
 
         for (int row = 0; row < ROWS; row++) {
             Candy candy = board[row][col];
             if (candy == null) {
-                if (count >= 3) {
-                    return match;
+                if (currentMatch.size() >= 3) {
+                    allMatches.add(new ArrayList<>(currentMatch));
                 }
-                match.clear();
-                count = 0;
+                currentMatch.clear();
                 currentColor = null;
                 continue;
             }
 
             if (candy.getColor() == currentColor) {
-                count++;
-                match.add(candy);
+                currentMatch.add(candy);
             } else {
-                if (count >= 3) {
-                    return match;
+                if (currentMatch.size() >= 3) {
+                    allMatches.add(new ArrayList<>(currentMatch));
                 }
-                match.clear();
-                match.add(candy);
-                count = 1;
+                currentMatch.clear();
+                currentMatch.add(candy);
                 currentColor = candy.getColor();
             }
         }
 
-        return count >= 3 ? match : null;
+        if (currentMatch.size() >= 3) {
+            allMatches.add(currentMatch);
+        }
+
+        return allMatches;
+    }
+
+    private List<Candy> findHorizontalMatch(int row) {
+        List<List<Candy>> allMatches = findAllHorizontalMatches(row);
+        if (allMatches.isEmpty()) {
+            return null;
+        }
+        List<Candy> result = new ArrayList<>();
+        for (List<Candy> match : allMatches) {
+            result.addAll(match);
+        }
+        return result;
+    }
+
+    private List<Candy> findVerticalMatch(int col) {
+        List<List<Candy>> allMatches = findAllVerticalMatches(col);
+        if (allMatches.isEmpty()) {
+            return null;
+        }
+        List<Candy> result = new ArrayList<>();
+        for (List<Candy> match : allMatches) {
+            result.addAll(match);
+        }
+        return result;
     }
 
     public void processMatches() {
@@ -210,6 +238,10 @@ public class CandyBoard {
             refillBoard();
             
             chainLevel++;
+        }
+        
+        if (!hasValidMoves()) {
+            ensureValidMoves();
         }
     }
 
@@ -256,6 +288,92 @@ public class CandyBoard {
 
     public boolean isValidPosition(int row, int col) {
         return row >= 0 && row < ROWS && col >= 0 && col < COLS;
+    }
+
+    public boolean hasValidMoves() {
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (col + 1 < COLS) {
+                    Candy candy1 = board[row][col];
+                    Candy candy2 = board[row][col + 1];
+                    if (candy1 != null && candy2 != null) {
+                        swap(candy1, candy2);
+                        boolean hasMatch = hasMatches();
+                        swap(candy1, candy2);
+                        if (hasMatch) {
+                            return true;
+                        }
+                    }
+                }
+                
+                if (row + 1 < ROWS) {
+                    Candy candy1 = board[row][col];
+                    Candy candy2 = board[row + 1][col];
+                    if (candy1 != null && candy2 != null) {
+                        swap(candy1, candy2);
+                        boolean hasMatch = hasMatches();
+                        swap(candy1, candy2);
+                        if (hasMatch) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    public void shuffleBoard() {
+        List<Candy> allCandies = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (board[row][col] != null) {
+                    allCandies.add(board[row][col]);
+                }
+            }
+        }
+        
+        java.util.Collections.shuffle(allCandies);
+        
+        int index = 0;
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (index < allCandies.size()) {
+                    Candy candy = allCandies.get(index);
+                    candy.setRow(row);
+                    candy.setCol(col);
+                    board[row][col] = candy;
+                    index++;
+                }
+            }
+        }
+    }
+
+    public void ensureValidMoves() {
+        int attempts = 0;
+        while (!hasValidMoves() && attempts < 100) {
+            shuffleBoard();
+            attempts++;
+        }
+        
+        while (hasMatches()) {
+            removeMatches();
+            refillBoard();
+        }
+        
+        attempts = 0;
+        while (!hasValidMoves() && attempts < 100) {
+            shuffleBoard();
+            while (hasMatches()) {
+                removeMatches();
+                refillBoard();
+            }
+            attempts++;
+        }
+        
+        if (attempts >= 100) {
+            initializeBoard();
+        }
     }
 
     public Candy getSelectedCandy() {

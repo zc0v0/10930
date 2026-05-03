@@ -8,8 +8,8 @@ import java.awt.event.MouseEvent;
 import java.util.Map;
 
 public class CandyGameGUI extends JFrame {
-    private static final int CELL_SIZE = 60;
-    private static final int PADDING = 10;
+    private static final int CELL_SIZE = 80;
+    private static final int PADDING = 15;
     
     private CandyBoard board;
     private LevelGoal levelGoal;
